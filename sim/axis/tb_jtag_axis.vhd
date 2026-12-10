@@ -6,7 +6,7 @@
 -- Author     : Mathieu Rosiere
 -- Company    :
 -- Created    : 2026-11-26
--- Last update: 2026-11-26
+-- Last update: 2026-12-10
 -- Platform   :
 -- Standard   : VHDL'08
 -------------------------------------------------------------------------------
@@ -22,14 +22,18 @@
 --  TCK_SYNC = false : TCK of the BFM on the DUT (unrelated to clk) ;
 --  true : TCK resynchronized on clk by 2 flip-flops (as in PicoSoC).
 --  TESTS_LIST : scenarios run in sequence, separated by ',' (names in
---  tb_jtag_axis_tests_pkg), each one after a reset pulse, then one TCK with
---  TMS = 0 (Run-Test/Idle) ; "" : build and elaboration only.
+--  tb_jtag_axis_tests_pkg), each one after a restart of clk, a reset pulse
+--  (seeds of the system model restarted), then one TCK with TMS = 0
+--  (Run-Test/Idle) : a scenario sees the same stimuli and the same phase
+--  between clk and TCK in a list as alone ; "" : build and elaboration only.
 -------------------------------------------------------------------------------
 -- Copyright (c) 2026
 -------------------------------------------------------------------------------
 -- Revisions  :
 -- Date        Version  Author   Description
 -- 2026-11-26  1.0      mrosiere Created
+-- 2026-12-10  1.1      mrosiere clk restarted and seeds of the system model
+--                               restarted before each scenario
 -------------------------------------------------------------------------------
 
 library ieee;
@@ -161,6 +165,8 @@ begin  -- architecture sim
     if arst_b = '0'
     then
       v_sent         := 0;
+      v_seed1        := 3;
+      v_seed2        := 5;
       s_tvalid       <= '0';
       tb_rsp.tx_sent <= 0;
     elsif rising_edge(clk)
@@ -200,6 +206,8 @@ begin  -- architecture sim
     if arst_b = '0'
     then
       v_cnt         := 0;
+      v_seed1       := 7;
+      v_seed2       := 9;
       v_held        := false;
       m_tready      <= '0';
       tb_rsp.rx_cnt <= 0;
@@ -262,10 +270,14 @@ begin  -- architecture sim
 
     for i in 1 to list_length(TESTS_LIST)
     loop
-      -- Stimuli idle, reset pulse (released with TCK low), then
+      -- Stimuli idle, clk stopped then restarted (same phase between clk
+      -- and TCK as at time 0), reset pulse (released with TCK low), then
       -- Run-Test/Idle : each scenario starts from reset
       jtag_if <= init_jtag_if_signals;
       tb_req  <= C_TB_REQ_IDLE;
+      clk_ena <= false;
+      wait for 2*CLK_PERIOD * 1 ns;
+      clk_ena <= true;
       arst_b  <= '0';
       wait for 4*maximum(CLK_PERIOD, TCK_PERIOD) * 1 ns;
       arst_b  <= '1';

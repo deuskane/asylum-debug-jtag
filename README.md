@@ -666,7 +666,7 @@ This IP has no software-visible registers: a JTAG adapter scans the user registe
 
 ### Scenarios (`TESTS_LIST`)
 
-The scenarios are chosen at run time with the generic `TESTS_LIST`: names separated by `,` without space (`idcode,tdr_out,idcode`), a name may be repeated. The sequencer first checks every name (an unknown name is a `TB_ERROR` before any scenario runs), then for each scenario puts the stimuli back to idle, drives a power-on reset pulse (`tb_jtag`) and moves the TAP to Run-Test/Idle, logs `TEST <i>/<N> : <name>` and runs it: each scenario starts from reset. The empty list (default) only compiles and elaborates the testbench. The list is parsed with `list_length` / `list_item` / `list_contains` of `asylum.string_pkg` (`asylum:utils:pkg` >= 1.10.0).
+The scenarios are chosen at run time with the generic `TESTS_LIST`: names separated by `,` without space (`idcode,tdr_out,idcode`), a name may be repeated. The sequencer first checks every name (an unknown name is a `TB_ERROR` before any scenario runs), then for each scenario puts the stimuli back to idle, drives a power-on reset pulse (`tb_jtag`) and moves the TAP to Run-Test/Idle, logs `TEST <i>/<N> : <name>` and runs it: each scenario starts from reset. `tb_jtag_axis` also stops and restarts `clk` and restarts the random seeds of its system model before each scenario, so a scenario sees the same stimuli and the same phase between `clk` and TCK in a list as alone. The empty list (default) only compiles and elaborates the testbench. The list is parsed with `list_length` / `list_item` / `list_contains` of `asylum.string_pkg` (`asylum:utils:pkg` >= 1.10.0).
 
 Checks counted as the `=> OK` lines of the log, reference configurations.
 
@@ -718,38 +718,38 @@ Checks counted as the `=> OK` lines of the log, reference configurations.
 | `tb_axis_openocd` | (`sim_openocd_axis`) | 2 | OpenOCD read TDO, words went through the loop; the 14 checks of OpenOCD (`OK :` lines) and its `SCENARIO PASS` decide the result of the target |
 | `tb_bitbang_openocd` | (`sim_openocd`) | 4 | OpenOCD read TDO, asserted TRST and SRST, switched the LED on; the 5 checks of OpenOCD (`OK :` lines of `openocd.log`) and its `SCENARIO PASS` decide the result of the target |
 
-Configurations (generics of the targets):
+Configurations (generics of the targets). Each scenario of each configuration is its own target `sim_<config>_<name>` (`sim_jtag_ir8_tdr_out`, `sim_axis_fast_tck_race`...); the checks of a configuration are the sum over its scenario targets:
 
 | Testbench | Configuration | Generics | Checks |
 |-----------|---------------|----------|--------|
 | `tb_jtag` | reference (`sim_jtag_<name>`) | `IR_WIDTH = 5`, `TRST_ENABLE = true`, TDRs of 8 (in), 12 (out), 16 (in/out) bits | 133 (13 scenarios) |
-| `tb_jtag` | `ir8` | `IR_WIDTH = 8`, `TRST_ENABLE = false`, TDRs of 1 (in), 33 (out), 5 (in/out) bits | 133 |
+| `tb_jtag` | `ir8` (`sim_jtag_ir8_<name>`) | `IR_WIDTH = 8`, `TRST_ENABLE = false`, TDRs of 1 (in), 33 (out), 5 (in/out) bits | 133 (13 scenarios) |
 | `tb_pad_mux` | reference (`sim_pad_mux_<name>`) | 3 functions on 4 pads | 27 (3 scenarios) |
-| `tb_pad_mux` | `5x2` | 5 functions on 2 pads | 55 |
+| `tb_pad_mux` | `5x2` (`sim_pad_mux_5x2_<name>`) | 5 functions on 2 pads | 55 (3 scenarios) |
 | `tb_bitbang` | reference (`sim_bitbang_<name>`), no generic | | 106 (9 scenarios) |
 | `tb_jtag_axis` | reference (`sim_axis_<name>`) | `DATA_WIDTH = 8`, TX and RX, `DEPTH_TX = DEPTH_RX = 4`, clk 10 ns, TCK 100 ns (not resynchronized) | 208 (18 scenarios) |
-| `tb_jtag_axis` | `tx_only` | `DATA_WIDTH = 12`, TX only, `DEPTH_TX = 8`: `idcode`, `bypass`, `config`, `pop`, `tx_full`, `stream`, `reset`, `race`, `tx_burst`, `duplex_burst`, `visibility`, `trst`, `trst_scan`, `reset_scan` | 137 |
-| `tb_jtag_axis` | `rx_only` | `DATA_WIDTH = 5`, RX only, `DEPTH_RX = 2`: `idcode`, `bypass`, `config`, `push`, `rx_full`, `backpressure`, `stream`, `reset`, `race`, `rx_burst`, `duplex_burst`, `visibility`, `trst`, `trst_scan`, `reset_scan` | 95 |
-| `tb_jtag_axis` | `fast_tck` | `DATA_WIDTH = 16`, `DEPTH_TX = 8`, `DEPTH_RX = 2`, clk 70 ns, TCK 20 ns (TCK faster than clk), every scenario | 214 |
-| `tb_jtag_axis` | `sync_tck` | reference generics, TCK resynchronized on clk (`TCK_SYNC`), every scenario | 208 |
+| `tb_jtag_axis` | `tx_only` (`sim_axis_tx_only_<name>`) | `DATA_WIDTH = 12`, TX only, `DEPTH_TX = 8`: `idcode`, `bypass`, `config`, `pop`, `tx_full`, `stream`, `reset`, `race`, `tx_burst`, `duplex_burst`, `visibility`, `trst`, `trst_scan`, `reset_scan` | 137 (14 scenarios) |
+| `tb_jtag_axis` | `rx_only` (`sim_axis_rx_only_<name>`) | `DATA_WIDTH = 5`, RX only, `DEPTH_RX = 2`: `idcode`, `bypass`, `config`, `push`, `rx_full`, `backpressure`, `stream`, `reset`, `race`, `rx_burst`, `duplex_burst`, `visibility`, `trst`, `trst_scan`, `reset_scan` | 95 (15 scenarios) |
+| `tb_jtag_axis` | `fast_tck` (`sim_axis_fast_tck_<name>`) | `DATA_WIDTH = 16`, `DEPTH_TX = 8`, `DEPTH_RX = 2`, clk 70 ns, TCK 20 ns (TCK faster than clk), every scenario | 214 (18 scenarios) |
+| `tb_jtag_axis` | `sync_tck` (`sim_axis_sync_tck_<name>`) | reference generics, TCK resynchronized on clk (`TCK_SYNC`), every scenario | 208 (18 scenarios) |
 
 ### Targets
 
 | Target | Toplevel | Description |
 |--------|----------|-------------|
 | `default` | `jtag_tap` | HDL fileset (not a simulation) |
-| `sim_jtag` | `tb_jtag` | Reference configuration: build and elaboration only (`TESTS_LIST` empty), base of the scenario targets and of the list runs |
+| `sim_jtag` | `tb_jtag` | Reference configuration: build and elaboration only (`TESTS_LIST` empty), base of the scenario targets |
 | `sim_jtag_<name>` | `tb_jtag` | One target per scenario of the reference configuration (13 targets) |
-| `sim_jtag_ir8` | `tb_jtag` | 8-bit IR, no TRST\*, other TDR widths, every scenario |
+| `sim_jtag_ir8_<name>` | `tb_jtag` | 8-bit IR, no TRST\*, other TDR widths: one target per scenario (13 targets) |
 | `sim_pad_mux` | `tb_pad_mux` | 3 functions on 4 pads: build and elaboration only |
 | `sim_pad_mux_<name>` | `tb_pad_mux` | One target per scenario: `select`, `default`, `output_enable` |
-| `sim_pad_mux_5x2` | `tb_pad_mux` | 5 functions on 2 pads, every scenario |
+| `sim_pad_mux_5x2_<name>` | `tb_pad_mux` | 5 functions on 2 pads: one target per scenario (3 targets) |
 | `sim_bitbang` | `tb_bitbang` | Build and elaboration only (`TESTS_LIST` empty) |
 | `sim_bitbang_<name>` | `tb_bitbang` | One target per scenario (9 targets) |
 | `sim_openocd` | `tb_bitbang_openocd` | Co-simulation with OpenOCD (`remote_bitbang` over TCP) |
 | `sim_axis` | `tb_jtag_axis` | Reference configuration of `jtag_axis`: build and elaboration only |
 | `sim_axis_<name>` | `tb_jtag_axis` | One target per scenario of the reference configuration (18 targets) |
-| `sim_axis_tx_only`, `sim_axis_rx_only`, `sim_axis_fast_tck`, `sim_axis_sync_tck` | `tb_jtag_axis` | The other configurations, the scenarios of their directions |
+| `sim_axis_<config>_<name>` | `tb_jtag_axis` | The other configurations `tx_only`, `rx_only`, `fast_tck`, `sync_tck`: one target per scenario of their directions (14, 15, 18 and 18 targets) |
 | `sim_openocd_axis` | `tb_axis_openocd` | Co-simulation of `jtag_axis` with OpenOCD and the procedures of `jtag_axis.tcl` |
 | `lint_ghdl` | `asylum.jtag_wrapper` | GHDL `-Wall` analysis and elaboration of [syn/jtag_wrapper.vhd](syn/jtag_wrapper.vhd) |
 | `lint_ghdl_synth_<config>` | `asylum.jtag_wrapper` | `ghdl --synth` check (no latch, synthesizable), configurations `default` and `min` |
@@ -804,21 +804,21 @@ The `pause` scenario was added after the first campaign: the BFM never goes thro
 
 Since the move of `tb_bitbang` to the `remote_bitbang` BFM of asylum-verification-uvvm, the 24 mutants are killed by the same scenarios as before. A mutant of `jtag_tap` that loads `1...101` in Capture-IR (the two LSB right, the only ones `rbb_write_ir` checks) is killed in `read`, `idcode`, `dr_scan` and `uart` by `jtag_ir_capture_monitor` (it survives without the monitor). The BFM and the co-simulation kit are checked by their own mutants in asylum-verification-uvvm; in `sim_openocd`, a kit that calls the PIN API in BYTE mode, returns no answer or overwrites a byte not yet taken ends without the `SCENARIO PASS` line.
 
-`tb_jtag_axis` was checked with 15 mutants of `jtag_axis` (the scenario targets of the reference configuration one by one, and the lists of the 4 other configurations): every mutant is killed. The two mutants that take a transfer without the flag captured in Capture-DR survived the first campaign: the scenario `race` was added for them.
+`tb_jtag_axis` was checked with 15 mutants of `jtag_axis` (the scenario targets of the reference configuration one by one, and the lists of the 4 other configurations): every mutant is killed. The mutants killed only in the other configurations were run again on their scenario targets (`sim_axis_<config>_<name>`): still killed. The two mutants that take a transfer without the flag captured in Capture-DR survived the first campaign: the scenario `race` was added for them.
 
 | Mutant of `jtag_axis` | Killed by |
 |-----------------------|-----------|
-| TX word removed in Update-DR even when the scan captured no valid word | `race` (`tx_only`, `fast_tck`, `sync_tck`) |
+| TX word removed in Update-DR even when the scan captured no valid word | `race` (every configuration but `rx_only`), `tx_burst` (`fast_tck`) |
 | TX word removed on every TCK edge while the captured word was valid (not only in Update-DR) | `pop`, `tx_full`, `stream` |
 | Valid bit of the TX register inverted; word not forced to 0 when not valid | `pop`, `tx_full`, `stream`, `reset` / `pop`, `tx_full`, `reset` |
 | `tx_valid_r` loaded in Update-DR instead of Capture-DR | `pop`, `tx_full`, `stream` |
-| RX word written in Update-DR even when the scan captured a full FIFO | `race` (`rx_only`, `fast_tck`, `sync_tck`) |
+| RX word written in Update-DR even when the scan captured a full FIFO | `race` (every configuration but `tx_only`) |
 | Accepted bit of the RX register inverted; RX word taken from bits `DATA_WIDTH-1` to 0 | `push`, `rx_full`, `backpressure`, `stream`, `reset` |
 | TX and RX flags swapped in CONFIG | `pop`, `tx_full`, `rx_full`, `tx_burst`, `rx_burst` (and `config` of `tx_only`, `rx_only`) |
 | TX empty and full swapped in CONFIG | `config`, `pop`, `push`, `tx_full`, `rx_full`, `reset` |
 | RX instruction decoded without `RX_ENABLE` | `bypass` (`tx_only`) |
-| Disabled TX: full flag 0; `s_axis_tready_o` = 1 | `config` / `reset` (`rx_only`) |
-| Disabled RX: `m_axis_tvalid_o` = 1 | `reset` (`tx_only`) |
+| Disabled TX: full flag 0; `s_axis_tready_o` = 1 | `config`, `push`, `rx_full`, `rx_burst`, `reset`, `trst`, `reset_scan` / `reset` (`rx_only`) |
+| Disabled RX: `m_axis_tvalid_o` = 1 | `reset`, `reset_scan` (`tx_only`) |
 | TDO of the RX register when TX is selected | `pop`, `tx_full`, `stream`, `reset` |
 
 ### How to Run
@@ -828,7 +828,7 @@ From a clone of [asylum-project](https://github.com/deuskane/asylum-project) (GH
 ```bash
 make help                        # variables, rules and targets
 make sim_jtag_tdr_inout          # one scenario, log in log/
-make sim_jtag_ir8                # every scenario of a configuration
+make TARGETS_FILTER=^sim_jtag_ir8_ nonreg_sim  # every scenario of a configuration
 make sim_openocd                 # co-simulation with OpenOCD (needs openocd and gcc)
 make sim_openocd_axis            # co-simulation of jtag_axis with OpenOCD
 make nonreg_sim                  # every sim_* target
@@ -840,10 +840,10 @@ To run a list of scenarios, build the testbench once, then run the list without 
 
 ```bash
 make sim_jtag                    # build and elaboration (TESTS_LIST empty)
-fusesoc --cores-root . run --build-root build --no-export --run --target sim_jtag asylum:debug:jtag:1.3.0 --TESTS_LIST=idcode,pause,idcode
+fusesoc --cores-root . run --build-root build --no-export --run --target sim_jtag asylum:debug:jtag:1.3.1 --TESTS_LIST=idcode,pause,idcode
 ```
 
-To add a scenario: a package `tb_jtag_<name>_pkg` with a procedure `run` (in the `sim_jtag` fileset), its name in `C_TESTS` and its case in `run_test` of [tb_jtag_tests_pkg](sim/jtag/tb_jtag_tests_pkg.vhd), a `sim_jtag_<name>` target and the name in the `TESTS_LIST` of `sim_jtag_ir8` in [jtag.core](jtag.core), then `make mk/targets.txt` and `make ci_generate`.
+To add a scenario: a package `tb_jtag_<name>_pkg` with a procedure `run` (in the `sim_jtag` fileset), its name in `C_TESTS` and its case in `run_test` of [tb_jtag_tests_pkg](sim/jtag/tb_jtag_tests_pkg.vhd), a `sim_jtag_<name>` and a `sim_jtag_ir8_<name>` target in [jtag.core](jtag.core), then `make mk/targets.txt` and `make ci_generate`.
 
 Outside the CI, GHDL writes a waveform `dut.fst` in the build directory of the target.
 

@@ -30,9 +30,15 @@ CAPI=2:
 #                               (CONFIG, TX, RX, fifo_async per direction),
 #                               tb_jtag_axis, sim_openocd_axis, OpenOCD
 #                               procedures tools/openocd/jtag_axis.tcl
+# 2026-12-10  1.3.1    mrosiere One target per scenario in every configuration
+#                               (sim_jtag_ir8_*, sim_axis_tx_only_*,
+#                               sim_axis_rx_only_*, sim_axis_fast_tck_*,
+#                               sim_axis_sync_tck_*, sim_pad_mux_5x2_*),
+#                               tb_jtag_axis : clk and seeds restarted before
+#                               each scenario
 #-----------------------------------------------------------------------------
 
-name        : asylum:debug:jtag:1.3.0
+name        : asylum:debug:jtag:1.3.1
 description : JTAG TAP, test data registers, pad multiplexer, remote_bitbang master, AXI-Stream bridge
 
 #=========================================
@@ -353,8 +359,8 @@ targets:
   # tb_jtag : compiled once per configuration, scenarios chosen at run
   # time (TESTS_LIST, empty : build and elaboration only). Reference
   # configuration (5-bit IR, TRST, TDRs of 8 (in), 12 (out) and 16 (in/out) bits) : sim_jtag (build only) and one
-  # sim_jtag_<test> target per scenario ; sim_jtag_ir8 (8-bit IR, no TRST, TDRs of 1 (in), 33 (out) and 5 (in/out) bits)
-  # runs every scenario. Each target repeats the generics of its
+  # sim_jtag_<test> target per scenario ; configuration ir8 (8-bit IR, no TRST, TDRs of 1 (in), 33 (out) and 5 (in/out) bits)
+  # : one sim_jtag_ir8_<test> target per scenario. Each target repeats the generics of its
   # configuration : FuseSoC replaces the parameters list of an inherited
   # target. Generated.
   #---------------------------------------
@@ -552,12 +558,171 @@ targets:
       - TDR_INOUT_WIDTH=16
 
   #---------------------------------------
-  sim_jtag_ir8:
+  # Configuration ir8 : 8-bit IR, no TRST, TDRs of 1 (in), 33 (out) and 5
+  # (in/out) bits, one target per scenario
+  #---------------------------------------
+  sim_jtag_ir8_reset_trst:
   #---------------------------------------
     << : *sim_jtag
-    description     : Simulation of jtag_tap and the TDRs, 8-bit IR, no TRST, TDRs of 1 (in), 33 (out) and 5 (in/out) bits, every scenario
+    description     : Simulation of jtag_tap and the TDRs (ir8) - TRST pulse alone, Test-Logic-Reset and IDCODE selected
     parameters      :
-      - TESTS_LIST=reset_trst,reset_tms,ir_capture,idcode,bypass,unclaimed,user,tdo_en,pause,tdr_in,tdr_out,tdr_inout,tdr_reset
+      - TESTS_LIST=reset_trst
+      - IR_WIDTH=8
+      - TRST_ENABLE=false
+      - TDR_IN_WIDTH=1
+      - TDR_OUT_WIDTH=33
+      - TDR_INOUT_WIDTH=5
+
+  #---------------------------------------
+  sim_jtag_ir8_reset_tms:
+  #---------------------------------------
+    << : *sim_jtag
+    description     : Simulation of jtag_tap and the TDRs (ir8) - reset by TMS only, IDCODE selected
+    parameters      :
+      - TESTS_LIST=reset_tms
+      - IR_WIDTH=8
+      - TRST_ENABLE=false
+      - TDR_IN_WIDTH=1
+      - TDR_OUT_WIDTH=33
+      - TDR_INOUT_WIDTH=5
+
+  #---------------------------------------
+  sim_jtag_ir8_ir_capture:
+  #---------------------------------------
+    << : *sim_jtag
+    description     : Simulation of jtag_tap and the TDRs (ir8) - Capture-IR loads 0...01, ir_o changes in Update-IR only
+    parameters      :
+      - TESTS_LIST=ir_capture
+      - IR_WIDTH=8
+      - TRST_ENABLE=false
+      - TDR_IN_WIDTH=1
+      - TDR_OUT_WIDTH=33
+      - TDR_INOUT_WIDTH=5
+
+  #---------------------------------------
+  sim_jtag_ir8_idcode:
+  #---------------------------------------
+    << : *sim_jtag
+    description     : Simulation of jtag_tap and the TDRs (ir8) - IDCODE after reset and by IR scan, 32-bit register
+    parameters      :
+      - TESTS_LIST=idcode
+      - IR_WIDTH=8
+      - TRST_ENABLE=false
+      - TDR_IN_WIDTH=1
+      - TDR_OUT_WIDTH=33
+      - TDR_INOUT_WIDTH=5
+
+  #---------------------------------------
+  sim_jtag_ir8_bypass:
+  #---------------------------------------
+    << : *sim_jtag
+    description     : Simulation of jtag_tap and the TDRs (ir8) - BYPASS, one bit delay, captured to 0
+    parameters      :
+      - TESTS_LIST=bypass
+      - IR_WIDTH=8
+      - TRST_ENABLE=false
+      - TDR_IN_WIDTH=1
+      - TDR_OUT_WIDTH=33
+      - TDR_INOUT_WIDTH=5
+
+  #---------------------------------------
+  sim_jtag_ir8_unclaimed:
+  #---------------------------------------
+    << : *sim_jtag
+    description     : Simulation of jtag_tap and the TDRs (ir8) - unclaimed opcodes (all zeros included) select BYPASS
+    parameters      :
+      - TESTS_LIST=unclaimed
+      - IR_WIDTH=8
+      - TRST_ENABLE=false
+      - TDR_IN_WIDTH=1
+      - TDR_OUT_WIDTH=33
+      - TDR_INOUT_WIDTH=5
+
+  #---------------------------------------
+  sim_jtag_ir8_user:
+  #---------------------------------------
+    << : *sim_jtag
+    description     : Simulation of jtag_tap and the TDRs (ir8) - user instructions, TDO from user_tdo_i (TDR of the opcode)
+    parameters      :
+      - TESTS_LIST=user
+      - IR_WIDTH=8
+      - TRST_ENABLE=false
+      - TDR_IN_WIDTH=1
+      - TDR_OUT_WIDTH=33
+      - TDR_INOUT_WIDTH=5
+
+  #---------------------------------------
+  sim_jtag_ir8_tdo_en:
+  #---------------------------------------
+    << : *sim_jtag
+    description     : Simulation of jtag_tap and the TDRs (ir8) - tdo_en high in Shift-IR and Shift-DR only
+    parameters      :
+      - TESTS_LIST=tdo_en
+      - IR_WIDTH=8
+      - TRST_ENABLE=false
+      - TDR_IN_WIDTH=1
+      - TDR_OUT_WIDTH=33
+      - TDR_INOUT_WIDTH=5
+
+  #---------------------------------------
+  sim_jtag_ir8_pause:
+  #---------------------------------------
+    << : *sim_jtag
+    description     : Simulation of jtag_tap and the TDRs (ir8) - Pause-IR, Pause-DR, Exit2 and zero-length scans, every TAP transition
+    parameters      :
+      - TESTS_LIST=pause
+      - IR_WIDTH=8
+      - TRST_ENABLE=false
+      - TDR_IN_WIDTH=1
+      - TDR_OUT_WIDTH=33
+      - TDR_INOUT_WIDTH=5
+
+  #---------------------------------------
+  sim_jtag_ir8_tdr_in:
+  #---------------------------------------
+    << : *sim_jtag
+    description     : Simulation of jtag_tap and the TDRs (ir8) - jtag_tdr_in, capture of data_i, no capture or shift when not selected
+    parameters      :
+      - TESTS_LIST=tdr_in
+      - IR_WIDTH=8
+      - TRST_ENABLE=false
+      - TDR_IN_WIDTH=1
+      - TDR_OUT_WIDTH=33
+      - TDR_INOUT_WIDTH=5
+
+  #---------------------------------------
+  sim_jtag_ir8_tdr_out:
+  #---------------------------------------
+    << : *sim_jtag
+    description     : Simulation of jtag_tap and the TDRs (ir8) - jtag_tdr_out, update of data_o, held during the scans and when not selected
+    parameters      :
+      - TESTS_LIST=tdr_out
+      - IR_WIDTH=8
+      - TRST_ENABLE=false
+      - TDR_IN_WIDTH=1
+      - TDR_OUT_WIDTH=33
+      - TDR_INOUT_WIDTH=5
+
+  #---------------------------------------
+  sim_jtag_ir8_tdr_inout:
+  #---------------------------------------
+    << : *sim_jtag
+    description     : Simulation of jtag_tap and the TDRs (ir8) - jtag_tdr_inout, capture of data_i and update of data_o
+    parameters      :
+      - TESTS_LIST=tdr_inout
+      - IR_WIDTH=8
+      - TRST_ENABLE=false
+      - TDR_IN_WIDTH=1
+      - TDR_OUT_WIDTH=33
+      - TDR_INOUT_WIDTH=5
+
+  #---------------------------------------
+  sim_jtag_ir8_tdr_reset:
+  #---------------------------------------
+    << : *sim_jtag
+    description     : Simulation of jtag_tap and the TDRs (ir8) - reset values of the TDRs (power-on reset, TRST, Test-Logic-Reset)
+    parameters      :
+      - TESTS_LIST=tdr_reset
       - IR_WIDTH=8
       - TRST_ENABLE=false
       - TDR_IN_WIDTH=1
@@ -569,9 +734,10 @@ targets:
   # run time (TESTS_LIST, empty : build and elaboration only). Reference
   # configuration (8-bit words, TX and RX, FIFOs of 4 words, clk 10 ns,
   # TCK 100 ns unrelated to clk) : sim_axis (build only) and one
-  # sim_axis_<test> target per scenario ; the other configurations run the
-  # scenarios of their directions. Each target repeats the generics of its
-  # configuration. Generated.
+  # sim_axis_<test> target per scenario ; the other configurations
+  # (tx_only, rx_only, fast_tck, sync_tck) : one sim_axis_<config>_<test>
+  # target per scenario of their directions. Each target repeats the
+  # generics of its configuration. Generated.
   #---------------------------------------
   sim_axis: &sim_axis
     << : *default
@@ -889,12 +1055,15 @@ targets:
       - TCK_SYNC=false
 
   #---------------------------------------
-  sim_axis_tx_only:
+  # Configuration tx_only : TX only, 12-bit words, TX FIFO of 8 words, one
+  # target per scenario
+  #---------------------------------------
+  sim_axis_tx_only_idcode:
   #---------------------------------------
     << : *sim_axis
-    description     : Simulation of jtag_axis, TX only, 12-bit words, TX FIFO of 8 words, scenarios idcode, bypass, config, pop, tx_full, stream, reset, race, tx_burst, duplex_burst, visibility, trst, trst_scan, reset_scan
+    description     : Simulation of jtag_axis (tx_only) - IDCODE after the reset and by an IR scan
     parameters      :
-      - TESTS_LIST=idcode,bypass,config,pop,tx_full,stream,reset,race,tx_burst,duplex_burst,visibility,trst,trst_scan,reset_scan
+      - TESTS_LIST=idcode
       - DATA_WIDTH=12
       - TX_ENABLE=true
       - RX_ENABLE=false
@@ -905,12 +1074,223 @@ targets:
       - TCK_SYNC=false
 
   #---------------------------------------
-  sim_axis_rx_only:
+  sim_axis_tx_only_bypass:
   #---------------------------------------
     << : *sim_axis
-    description     : Simulation of jtag_axis, RX only, 5-bit words, RX FIFO of 2 words, scenarios idcode, bypass, config, push, rx_full, backpressure, stream, reset, race, rx_burst, duplex_burst, visibility, trst, trst_scan, reset_scan
+    description     : Simulation of jtag_axis (tx_only) - unclaimed opcodes and the opcode of a disabled direction select BYPASS
     parameters      :
-      - TESTS_LIST=idcode,bypass,config,push,rx_full,backpressure,stream,reset,race,rx_burst,duplex_burst,visibility,trst,trst_scan,reset_scan
+      - TESTS_LIST=bypass
+      - DATA_WIDTH=12
+      - TX_ENABLE=true
+      - RX_ENABLE=false
+      - DEPTH_TX=8
+      - DEPTH_RX=4
+      - CLK_PERIOD=10
+      - TCK_PERIOD=100
+      - TCK_SYNC=false
+
+  #---------------------------------------
+  sim_axis_tx_only_config:
+  #---------------------------------------
+    << : *sim_axis
+    description     : Simulation of jtag_axis (tx_only) - CONFIG after the reset (sizes, enables, flags)
+    parameters      :
+      - TESTS_LIST=config
+      - DATA_WIDTH=12
+      - TX_ENABLE=true
+      - RX_ENABLE=false
+      - DEPTH_TX=8
+      - DEPTH_RX=4
+      - CLK_PERIOD=10
+      - TCK_PERIOD=100
+      - TCK_SYNC=false
+
+  #---------------------------------------
+  sim_axis_tx_only_pop:
+  #---------------------------------------
+    << : *sim_axis
+    description     : Simulation of jtag_axis (tx_only) - words written on s_axis read in order by TX scans, then empty
+    parameters      :
+      - TESTS_LIST=pop
+      - DATA_WIDTH=12
+      - TX_ENABLE=true
+      - RX_ENABLE=false
+      - DEPTH_TX=8
+      - DEPTH_RX=4
+      - CLK_PERIOD=10
+      - TCK_PERIOD=100
+      - TCK_SYNC=false
+
+  #---------------------------------------
+  sim_axis_tx_only_tx_full:
+  #---------------------------------------
+    << : *sim_axis
+    description     : Simulation of jtag_axis (tx_only) - TX FIFO full (s_axis_tready_o low, CONFIG), each TX scan frees a place
+    parameters      :
+      - TESTS_LIST=tx_full
+      - DATA_WIDTH=12
+      - TX_ENABLE=true
+      - RX_ENABLE=false
+      - DEPTH_TX=8
+      - DEPTH_RX=4
+      - CLK_PERIOD=10
+      - TCK_PERIOD=100
+      - TCK_SYNC=false
+
+  #---------------------------------------
+  sim_axis_tx_only_stream:
+  #---------------------------------------
+    << : *sim_axis
+    description     : Simulation of jtag_axis (tx_only) - both directions at the same time, random gaps and ready, order kept
+    parameters      :
+      - TESTS_LIST=stream
+      - DATA_WIDTH=12
+      - TX_ENABLE=true
+      - RX_ENABLE=false
+      - DEPTH_TX=8
+      - DEPTH_RX=4
+      - CLK_PERIOD=10
+      - TCK_PERIOD=100
+      - TCK_SYNC=false
+
+  #---------------------------------------
+  sim_axis_tx_only_reset:
+  #---------------------------------------
+    << : *sim_axis
+    description     : Simulation of jtag_axis (tx_only) - reset pulse empties both FIFOs, words written after it go through
+    parameters      :
+      - TESTS_LIST=reset
+      - DATA_WIDTH=12
+      - TX_ENABLE=true
+      - RX_ENABLE=false
+      - DEPTH_TX=8
+      - DEPTH_RX=4
+      - CLK_PERIOD=10
+      - TCK_PERIOD=100
+      - TCK_SYNC=false
+
+  #---------------------------------------
+  sim_axis_tx_only_race:
+  #---------------------------------------
+    << : *sim_axis
+    description     : "Simulation of jtag_axis (tx_only) - a word written (a place freed) by the system after Capture-DR is not taken by Update-DR"
+    parameters      :
+      - TESTS_LIST=race
+      - DATA_WIDTH=12
+      - TX_ENABLE=true
+      - RX_ENABLE=false
+      - DEPTH_TX=8
+      - DEPTH_RX=4
+      - CLK_PERIOD=10
+      - TCK_PERIOD=100
+      - TCK_SYNC=false
+
+  #---------------------------------------
+  sim_axis_tx_only_tx_burst:
+  #---------------------------------------
+    << : *sim_axis
+    description     : "Simulation of jtag_axis (tx_only) - TX FIFO filled then drained by back-to-back scans, then words read while s_axis is continuous"
+    parameters      :
+      - TESTS_LIST=tx_burst
+      - DATA_WIDTH=12
+      - TX_ENABLE=true
+      - RX_ENABLE=false
+      - DEPTH_TX=8
+      - DEPTH_RX=4
+      - CLK_PERIOD=10
+      - TCK_PERIOD=100
+      - TCK_SYNC=false
+
+  #---------------------------------------
+  sim_axis_tx_only_duplex_burst:
+  #---------------------------------------
+    << : *sim_axis
+    description     : "Simulation of jtag_axis (tx_only) - both directions at the same time, back-to-back scans, continuous AXI-Stream sides"
+    parameters      :
+      - TESTS_LIST=duplex_burst
+      - DATA_WIDTH=12
+      - TX_ENABLE=true
+      - RX_ENABLE=false
+      - DEPTH_TX=8
+      - DEPTH_RX=4
+      - CLK_PERIOD=10
+      - TCK_PERIOD=100
+      - TCK_SYNC=false
+
+  #---------------------------------------
+  sim_axis_tx_only_visibility:
+  #---------------------------------------
+    << : *sim_axis
+    description     : "Simulation of jtag_axis (tx_only) - a system transfer made with TCK stopped is seen by the very next scan (TX word valid, RX place accepted)"
+    parameters      :
+      - TESTS_LIST=visibility
+      - DATA_WIDTH=12
+      - TX_ENABLE=true
+      - RX_ENABLE=false
+      - DEPTH_TX=8
+      - DEPTH_RX=4
+      - CLK_PERIOD=10
+      - TCK_PERIOD=100
+      - TCK_SYNC=false
+
+  #---------------------------------------
+  sim_axis_tx_only_trst:
+  #---------------------------------------
+    << : *sim_axis
+    description     : "Simulation of jtag_axis (tx_only) - TRST alone : TAP reset (IDCODE), the words of both FIFOs kept"
+    parameters      :
+      - TESTS_LIST=trst
+      - DATA_WIDTH=12
+      - TX_ENABLE=true
+      - RX_ENABLE=false
+      - DEPTH_TX=8
+      - DEPTH_RX=4
+      - CLK_PERIOD=10
+      - TCK_PERIOD=100
+      - TCK_SYNC=false
+
+  #---------------------------------------
+  sim_axis_tx_only_trst_scan:
+  #---------------------------------------
+    << : *sim_axis
+    description     : "Simulation of jtag_axis (tx_only) - TRST in the middle of a scan : no Update-DR, the TX word not removed, the RX word not written"
+    parameters      :
+      - TESTS_LIST=trst_scan
+      - DATA_WIDTH=12
+      - TX_ENABLE=true
+      - RX_ENABLE=false
+      - DEPTH_TX=8
+      - DEPTH_RX=4
+      - CLK_PERIOD=10
+      - TCK_PERIOD=100
+      - TCK_SYNC=false
+
+  #---------------------------------------
+  sim_axis_tx_only_reset_scan:
+  #---------------------------------------
+    << : *sim_axis
+    description     : "Simulation of jtag_axis (tx_only) - reset pulse in the middle of a scan : FIFOs emptied, no word delivered, words after it go through"
+    parameters      :
+      - TESTS_LIST=reset_scan
+      - DATA_WIDTH=12
+      - TX_ENABLE=true
+      - RX_ENABLE=false
+      - DEPTH_TX=8
+      - DEPTH_RX=4
+      - CLK_PERIOD=10
+      - TCK_PERIOD=100
+      - TCK_SYNC=false
+
+  #---------------------------------------
+  # Configuration rx_only : RX only, 5-bit words, RX FIFO of 2 words, one
+  # target per scenario
+  #---------------------------------------
+  sim_axis_rx_only_idcode:
+  #---------------------------------------
+    << : *sim_axis
+    description     : Simulation of jtag_axis (rx_only) - IDCODE after the reset and by an IR scan
+    parameters      :
+      - TESTS_LIST=idcode
       - DATA_WIDTH=5
       - TX_ENABLE=false
       - RX_ENABLE=true
@@ -921,12 +1301,239 @@ targets:
       - TCK_SYNC=false
 
   #---------------------------------------
-  sim_axis_fast_tck:
+  sim_axis_rx_only_bypass:
   #---------------------------------------
     << : *sim_axis
-    description     : Simulation of jtag_axis, 16-bit words, FIFOs of 8 (TX) and 2 (RX) words, TCK of 20 ns faster than clk of 70 ns, scenarios idcode, bypass, config, pop, push, tx_full, rx_full, backpressure, stream, reset, race, tx_burst, rx_burst, duplex_burst, visibility, trst, trst_scan, reset_scan
+    description     : Simulation of jtag_axis (rx_only) - unclaimed opcodes and the opcode of a disabled direction select BYPASS
     parameters      :
-      - TESTS_LIST=idcode,bypass,config,pop,push,tx_full,rx_full,backpressure,stream,reset,race,tx_burst,rx_burst,duplex_burst,visibility,trst,trst_scan,reset_scan
+      - TESTS_LIST=bypass
+      - DATA_WIDTH=5
+      - TX_ENABLE=false
+      - RX_ENABLE=true
+      - DEPTH_TX=4
+      - DEPTH_RX=2
+      - CLK_PERIOD=10
+      - TCK_PERIOD=100
+      - TCK_SYNC=false
+
+  #---------------------------------------
+  sim_axis_rx_only_config:
+  #---------------------------------------
+    << : *sim_axis
+    description     : Simulation of jtag_axis (rx_only) - CONFIG after the reset (sizes, enables, flags)
+    parameters      :
+      - TESTS_LIST=config
+      - DATA_WIDTH=5
+      - TX_ENABLE=false
+      - RX_ENABLE=true
+      - DEPTH_TX=4
+      - DEPTH_RX=2
+      - CLK_PERIOD=10
+      - TCK_PERIOD=100
+      - TCK_SYNC=false
+
+  #---------------------------------------
+  sim_axis_rx_only_push:
+  #---------------------------------------
+    << : *sim_axis
+    description     : Simulation of jtag_axis (rx_only) - words written by RX scans read in order on m_axis
+    parameters      :
+      - TESTS_LIST=push
+      - DATA_WIDTH=5
+      - TX_ENABLE=false
+      - RX_ENABLE=true
+      - DEPTH_TX=4
+      - DEPTH_RX=2
+      - CLK_PERIOD=10
+      - TCK_PERIOD=100
+      - TCK_SYNC=false
+
+  #---------------------------------------
+  sim_axis_rx_only_rx_full:
+  #---------------------------------------
+    << : *sim_axis
+    description     : "Simulation of jtag_axis (rx_only) - RX FIFO full : word refused (accepted bit 0, CONFIG), written again after the reads"
+    parameters      :
+      - TESTS_LIST=rx_full
+      - DATA_WIDTH=5
+      - TX_ENABLE=false
+      - RX_ENABLE=true
+      - DEPTH_TX=4
+      - DEPTH_RX=2
+      - CLK_PERIOD=10
+      - TCK_PERIOD=100
+      - TCK_SYNC=false
+
+  #---------------------------------------
+  sim_axis_rx_only_backpressure:
+  #---------------------------------------
+    << : *sim_axis
+    description     : "Simulation of jtag_axis (rx_only) - m_axis_tready_i low : first word held on m_axis, then random ready"
+    parameters      :
+      - TESTS_LIST=backpressure
+      - DATA_WIDTH=5
+      - TX_ENABLE=false
+      - RX_ENABLE=true
+      - DEPTH_TX=4
+      - DEPTH_RX=2
+      - CLK_PERIOD=10
+      - TCK_PERIOD=100
+      - TCK_SYNC=false
+
+  #---------------------------------------
+  sim_axis_rx_only_stream:
+  #---------------------------------------
+    << : *sim_axis
+    description     : Simulation of jtag_axis (rx_only) - both directions at the same time, random gaps and ready, order kept
+    parameters      :
+      - TESTS_LIST=stream
+      - DATA_WIDTH=5
+      - TX_ENABLE=false
+      - RX_ENABLE=true
+      - DEPTH_TX=4
+      - DEPTH_RX=2
+      - CLK_PERIOD=10
+      - TCK_PERIOD=100
+      - TCK_SYNC=false
+
+  #---------------------------------------
+  sim_axis_rx_only_reset:
+  #---------------------------------------
+    << : *sim_axis
+    description     : Simulation of jtag_axis (rx_only) - reset pulse empties both FIFOs, words written after it go through
+    parameters      :
+      - TESTS_LIST=reset
+      - DATA_WIDTH=5
+      - TX_ENABLE=false
+      - RX_ENABLE=true
+      - DEPTH_TX=4
+      - DEPTH_RX=2
+      - CLK_PERIOD=10
+      - TCK_PERIOD=100
+      - TCK_SYNC=false
+
+  #---------------------------------------
+  sim_axis_rx_only_race:
+  #---------------------------------------
+    << : *sim_axis
+    description     : "Simulation of jtag_axis (rx_only) - a word written (a place freed) by the system after Capture-DR is not taken by Update-DR"
+    parameters      :
+      - TESTS_LIST=race
+      - DATA_WIDTH=5
+      - TX_ENABLE=false
+      - RX_ENABLE=true
+      - DEPTH_TX=4
+      - DEPTH_RX=2
+      - CLK_PERIOD=10
+      - TCK_PERIOD=100
+      - TCK_SYNC=false
+
+  #---------------------------------------
+  sim_axis_rx_only_rx_burst:
+  #---------------------------------------
+    << : *sim_axis
+    description     : "Simulation of jtag_axis (rx_only) - RX FIFO filled by back-to-back scans then read, then words written while m_axis_tready_i is held high"
+    parameters      :
+      - TESTS_LIST=rx_burst
+      - DATA_WIDTH=5
+      - TX_ENABLE=false
+      - RX_ENABLE=true
+      - DEPTH_TX=4
+      - DEPTH_RX=2
+      - CLK_PERIOD=10
+      - TCK_PERIOD=100
+      - TCK_SYNC=false
+
+  #---------------------------------------
+  sim_axis_rx_only_duplex_burst:
+  #---------------------------------------
+    << : *sim_axis
+    description     : "Simulation of jtag_axis (rx_only) - both directions at the same time, back-to-back scans, continuous AXI-Stream sides"
+    parameters      :
+      - TESTS_LIST=duplex_burst
+      - DATA_WIDTH=5
+      - TX_ENABLE=false
+      - RX_ENABLE=true
+      - DEPTH_TX=4
+      - DEPTH_RX=2
+      - CLK_PERIOD=10
+      - TCK_PERIOD=100
+      - TCK_SYNC=false
+
+  #---------------------------------------
+  sim_axis_rx_only_visibility:
+  #---------------------------------------
+    << : *sim_axis
+    description     : "Simulation of jtag_axis (rx_only) - a system transfer made with TCK stopped is seen by the very next scan (TX word valid, RX place accepted)"
+    parameters      :
+      - TESTS_LIST=visibility
+      - DATA_WIDTH=5
+      - TX_ENABLE=false
+      - RX_ENABLE=true
+      - DEPTH_TX=4
+      - DEPTH_RX=2
+      - CLK_PERIOD=10
+      - TCK_PERIOD=100
+      - TCK_SYNC=false
+
+  #---------------------------------------
+  sim_axis_rx_only_trst:
+  #---------------------------------------
+    << : *sim_axis
+    description     : "Simulation of jtag_axis (rx_only) - TRST alone : TAP reset (IDCODE), the words of both FIFOs kept"
+    parameters      :
+      - TESTS_LIST=trst
+      - DATA_WIDTH=5
+      - TX_ENABLE=false
+      - RX_ENABLE=true
+      - DEPTH_TX=4
+      - DEPTH_RX=2
+      - CLK_PERIOD=10
+      - TCK_PERIOD=100
+      - TCK_SYNC=false
+
+  #---------------------------------------
+  sim_axis_rx_only_trst_scan:
+  #---------------------------------------
+    << : *sim_axis
+    description     : "Simulation of jtag_axis (rx_only) - TRST in the middle of a scan : no Update-DR, the TX word not removed, the RX word not written"
+    parameters      :
+      - TESTS_LIST=trst_scan
+      - DATA_WIDTH=5
+      - TX_ENABLE=false
+      - RX_ENABLE=true
+      - DEPTH_TX=4
+      - DEPTH_RX=2
+      - CLK_PERIOD=10
+      - TCK_PERIOD=100
+      - TCK_SYNC=false
+
+  #---------------------------------------
+  sim_axis_rx_only_reset_scan:
+  #---------------------------------------
+    << : *sim_axis
+    description     : "Simulation of jtag_axis (rx_only) - reset pulse in the middle of a scan : FIFOs emptied, no word delivered, words after it go through"
+    parameters      :
+      - TESTS_LIST=reset_scan
+      - DATA_WIDTH=5
+      - TX_ENABLE=false
+      - RX_ENABLE=true
+      - DEPTH_TX=4
+      - DEPTH_RX=2
+      - CLK_PERIOD=10
+      - TCK_PERIOD=100
+      - TCK_SYNC=false
+
+  #---------------------------------------
+  # Configuration fast_tck : 16-bit words, FIFOs of 8 (TX) and 2 (RX) words,
+  # TCK of 20 ns faster than clk of 70 ns, one target per scenario
+  #---------------------------------------
+  sim_axis_fast_tck_idcode:
+  #---------------------------------------
+    << : *sim_axis
+    description     : Simulation of jtag_axis (fast_tck) - IDCODE after the reset and by an IR scan
+    parameters      :
+      - TESTS_LIST=idcode
       - DATA_WIDTH=16
       - TX_ENABLE=true
       - RX_ENABLE=true
@@ -937,12 +1544,559 @@ targets:
       - TCK_SYNC=false
 
   #---------------------------------------
-  sim_axis_sync_tck:
+  sim_axis_fast_tck_bypass:
   #---------------------------------------
     << : *sim_axis
-    description     : Simulation of jtag_axis, reference generics, TCK resynchronized on clk (2 flip-flops, as in PicoSoC), scenarios idcode, bypass, config, pop, push, tx_full, rx_full, backpressure, stream, reset, race, tx_burst, rx_burst, duplex_burst, visibility, trst, trst_scan, reset_scan
+    description     : Simulation of jtag_axis (fast_tck) - unclaimed opcodes and the opcode of a disabled direction select BYPASS
     parameters      :
-      - TESTS_LIST=idcode,bypass,config,pop,push,tx_full,rx_full,backpressure,stream,reset,race,tx_burst,rx_burst,duplex_burst,visibility,trst,trst_scan,reset_scan
+      - TESTS_LIST=bypass
+      - DATA_WIDTH=16
+      - TX_ENABLE=true
+      - RX_ENABLE=true
+      - DEPTH_TX=8
+      - DEPTH_RX=2
+      - CLK_PERIOD=70
+      - TCK_PERIOD=20
+      - TCK_SYNC=false
+
+  #---------------------------------------
+  sim_axis_fast_tck_config:
+  #---------------------------------------
+    << : *sim_axis
+    description     : Simulation of jtag_axis (fast_tck) - CONFIG after the reset (sizes, enables, flags)
+    parameters      :
+      - TESTS_LIST=config
+      - DATA_WIDTH=16
+      - TX_ENABLE=true
+      - RX_ENABLE=true
+      - DEPTH_TX=8
+      - DEPTH_RX=2
+      - CLK_PERIOD=70
+      - TCK_PERIOD=20
+      - TCK_SYNC=false
+
+  #---------------------------------------
+  sim_axis_fast_tck_pop:
+  #---------------------------------------
+    << : *sim_axis
+    description     : Simulation of jtag_axis (fast_tck) - words written on s_axis read in order by TX scans, then empty
+    parameters      :
+      - TESTS_LIST=pop
+      - DATA_WIDTH=16
+      - TX_ENABLE=true
+      - RX_ENABLE=true
+      - DEPTH_TX=8
+      - DEPTH_RX=2
+      - CLK_PERIOD=70
+      - TCK_PERIOD=20
+      - TCK_SYNC=false
+
+  #---------------------------------------
+  sim_axis_fast_tck_push:
+  #---------------------------------------
+    << : *sim_axis
+    description     : Simulation of jtag_axis (fast_tck) - words written by RX scans read in order on m_axis
+    parameters      :
+      - TESTS_LIST=push
+      - DATA_WIDTH=16
+      - TX_ENABLE=true
+      - RX_ENABLE=true
+      - DEPTH_TX=8
+      - DEPTH_RX=2
+      - CLK_PERIOD=70
+      - TCK_PERIOD=20
+      - TCK_SYNC=false
+
+  #---------------------------------------
+  sim_axis_fast_tck_tx_full:
+  #---------------------------------------
+    << : *sim_axis
+    description     : Simulation of jtag_axis (fast_tck) - TX FIFO full (s_axis_tready_o low, CONFIG), each TX scan frees a place
+    parameters      :
+      - TESTS_LIST=tx_full
+      - DATA_WIDTH=16
+      - TX_ENABLE=true
+      - RX_ENABLE=true
+      - DEPTH_TX=8
+      - DEPTH_RX=2
+      - CLK_PERIOD=70
+      - TCK_PERIOD=20
+      - TCK_SYNC=false
+
+  #---------------------------------------
+  sim_axis_fast_tck_rx_full:
+  #---------------------------------------
+    << : *sim_axis
+    description     : "Simulation of jtag_axis (fast_tck) - RX FIFO full : word refused (accepted bit 0, CONFIG), written again after the reads"
+    parameters      :
+      - TESTS_LIST=rx_full
+      - DATA_WIDTH=16
+      - TX_ENABLE=true
+      - RX_ENABLE=true
+      - DEPTH_TX=8
+      - DEPTH_RX=2
+      - CLK_PERIOD=70
+      - TCK_PERIOD=20
+      - TCK_SYNC=false
+
+  #---------------------------------------
+  sim_axis_fast_tck_backpressure:
+  #---------------------------------------
+    << : *sim_axis
+    description     : "Simulation of jtag_axis (fast_tck) - m_axis_tready_i low : first word held on m_axis, then random ready"
+    parameters      :
+      - TESTS_LIST=backpressure
+      - DATA_WIDTH=16
+      - TX_ENABLE=true
+      - RX_ENABLE=true
+      - DEPTH_TX=8
+      - DEPTH_RX=2
+      - CLK_PERIOD=70
+      - TCK_PERIOD=20
+      - TCK_SYNC=false
+
+  #---------------------------------------
+  sim_axis_fast_tck_stream:
+  #---------------------------------------
+    << : *sim_axis
+    description     : Simulation of jtag_axis (fast_tck) - both directions at the same time, random gaps and ready, order kept
+    parameters      :
+      - TESTS_LIST=stream
+      - DATA_WIDTH=16
+      - TX_ENABLE=true
+      - RX_ENABLE=true
+      - DEPTH_TX=8
+      - DEPTH_RX=2
+      - CLK_PERIOD=70
+      - TCK_PERIOD=20
+      - TCK_SYNC=false
+
+  #---------------------------------------
+  sim_axis_fast_tck_reset:
+  #---------------------------------------
+    << : *sim_axis
+    description     : Simulation of jtag_axis (fast_tck) - reset pulse empties both FIFOs, words written after it go through
+    parameters      :
+      - TESTS_LIST=reset
+      - DATA_WIDTH=16
+      - TX_ENABLE=true
+      - RX_ENABLE=true
+      - DEPTH_TX=8
+      - DEPTH_RX=2
+      - CLK_PERIOD=70
+      - TCK_PERIOD=20
+      - TCK_SYNC=false
+
+  #---------------------------------------
+  sim_axis_fast_tck_race:
+  #---------------------------------------
+    << : *sim_axis
+    description     : "Simulation of jtag_axis (fast_tck) - a word written (a place freed) by the system after Capture-DR is not taken by Update-DR"
+    parameters      :
+      - TESTS_LIST=race
+      - DATA_WIDTH=16
+      - TX_ENABLE=true
+      - RX_ENABLE=true
+      - DEPTH_TX=8
+      - DEPTH_RX=2
+      - CLK_PERIOD=70
+      - TCK_PERIOD=20
+      - TCK_SYNC=false
+
+  #---------------------------------------
+  sim_axis_fast_tck_tx_burst:
+  #---------------------------------------
+    << : *sim_axis
+    description     : "Simulation of jtag_axis (fast_tck) - TX FIFO filled then drained by back-to-back scans, then words read while s_axis is continuous"
+    parameters      :
+      - TESTS_LIST=tx_burst
+      - DATA_WIDTH=16
+      - TX_ENABLE=true
+      - RX_ENABLE=true
+      - DEPTH_TX=8
+      - DEPTH_RX=2
+      - CLK_PERIOD=70
+      - TCK_PERIOD=20
+      - TCK_SYNC=false
+
+  #---------------------------------------
+  sim_axis_fast_tck_rx_burst:
+  #---------------------------------------
+    << : *sim_axis
+    description     : "Simulation of jtag_axis (fast_tck) - RX FIFO filled by back-to-back scans then read, then words written while m_axis_tready_i is held high"
+    parameters      :
+      - TESTS_LIST=rx_burst
+      - DATA_WIDTH=16
+      - TX_ENABLE=true
+      - RX_ENABLE=true
+      - DEPTH_TX=8
+      - DEPTH_RX=2
+      - CLK_PERIOD=70
+      - TCK_PERIOD=20
+      - TCK_SYNC=false
+
+  #---------------------------------------
+  sim_axis_fast_tck_duplex_burst:
+  #---------------------------------------
+    << : *sim_axis
+    description     : "Simulation of jtag_axis (fast_tck) - both directions at the same time, back-to-back scans, continuous AXI-Stream sides"
+    parameters      :
+      - TESTS_LIST=duplex_burst
+      - DATA_WIDTH=16
+      - TX_ENABLE=true
+      - RX_ENABLE=true
+      - DEPTH_TX=8
+      - DEPTH_RX=2
+      - CLK_PERIOD=70
+      - TCK_PERIOD=20
+      - TCK_SYNC=false
+
+  #---------------------------------------
+  sim_axis_fast_tck_visibility:
+  #---------------------------------------
+    << : *sim_axis
+    description     : "Simulation of jtag_axis (fast_tck) - a system transfer made with TCK stopped is seen by the very next scan (TX word valid, RX place accepted)"
+    parameters      :
+      - TESTS_LIST=visibility
+      - DATA_WIDTH=16
+      - TX_ENABLE=true
+      - RX_ENABLE=true
+      - DEPTH_TX=8
+      - DEPTH_RX=2
+      - CLK_PERIOD=70
+      - TCK_PERIOD=20
+      - TCK_SYNC=false
+
+  #---------------------------------------
+  sim_axis_fast_tck_trst:
+  #---------------------------------------
+    << : *sim_axis
+    description     : "Simulation of jtag_axis (fast_tck) - TRST alone : TAP reset (IDCODE), the words of both FIFOs kept"
+    parameters      :
+      - TESTS_LIST=trst
+      - DATA_WIDTH=16
+      - TX_ENABLE=true
+      - RX_ENABLE=true
+      - DEPTH_TX=8
+      - DEPTH_RX=2
+      - CLK_PERIOD=70
+      - TCK_PERIOD=20
+      - TCK_SYNC=false
+
+  #---------------------------------------
+  sim_axis_fast_tck_trst_scan:
+  #---------------------------------------
+    << : *sim_axis
+    description     : "Simulation of jtag_axis (fast_tck) - TRST in the middle of a scan : no Update-DR, the TX word not removed, the RX word not written"
+    parameters      :
+      - TESTS_LIST=trst_scan
+      - DATA_WIDTH=16
+      - TX_ENABLE=true
+      - RX_ENABLE=true
+      - DEPTH_TX=8
+      - DEPTH_RX=2
+      - CLK_PERIOD=70
+      - TCK_PERIOD=20
+      - TCK_SYNC=false
+
+  #---------------------------------------
+  sim_axis_fast_tck_reset_scan:
+  #---------------------------------------
+    << : *sim_axis
+    description     : "Simulation of jtag_axis (fast_tck) - reset pulse in the middle of a scan : FIFOs emptied, no word delivered, words after it go through"
+    parameters      :
+      - TESTS_LIST=reset_scan
+      - DATA_WIDTH=16
+      - TX_ENABLE=true
+      - RX_ENABLE=true
+      - DEPTH_TX=8
+      - DEPTH_RX=2
+      - CLK_PERIOD=70
+      - TCK_PERIOD=20
+      - TCK_SYNC=false
+
+  #---------------------------------------
+  # Configuration sync_tck : reference generics, TCK resynchronized on clk
+  # (2 flip-flops, as in PicoSoC), one target per scenario
+  #---------------------------------------
+  sim_axis_sync_tck_idcode:
+  #---------------------------------------
+    << : *sim_axis
+    description     : Simulation of jtag_axis (sync_tck) - IDCODE after the reset and by an IR scan
+    parameters      :
+      - TESTS_LIST=idcode
+      - DATA_WIDTH=8
+      - TX_ENABLE=true
+      - RX_ENABLE=true
+      - DEPTH_TX=4
+      - DEPTH_RX=4
+      - CLK_PERIOD=10
+      - TCK_PERIOD=100
+      - TCK_SYNC=true
+
+  #---------------------------------------
+  sim_axis_sync_tck_bypass:
+  #---------------------------------------
+    << : *sim_axis
+    description     : Simulation of jtag_axis (sync_tck) - unclaimed opcodes and the opcode of a disabled direction select BYPASS
+    parameters      :
+      - TESTS_LIST=bypass
+      - DATA_WIDTH=8
+      - TX_ENABLE=true
+      - RX_ENABLE=true
+      - DEPTH_TX=4
+      - DEPTH_RX=4
+      - CLK_PERIOD=10
+      - TCK_PERIOD=100
+      - TCK_SYNC=true
+
+  #---------------------------------------
+  sim_axis_sync_tck_config:
+  #---------------------------------------
+    << : *sim_axis
+    description     : Simulation of jtag_axis (sync_tck) - CONFIG after the reset (sizes, enables, flags)
+    parameters      :
+      - TESTS_LIST=config
+      - DATA_WIDTH=8
+      - TX_ENABLE=true
+      - RX_ENABLE=true
+      - DEPTH_TX=4
+      - DEPTH_RX=4
+      - CLK_PERIOD=10
+      - TCK_PERIOD=100
+      - TCK_SYNC=true
+
+  #---------------------------------------
+  sim_axis_sync_tck_pop:
+  #---------------------------------------
+    << : *sim_axis
+    description     : Simulation of jtag_axis (sync_tck) - words written on s_axis read in order by TX scans, then empty
+    parameters      :
+      - TESTS_LIST=pop
+      - DATA_WIDTH=8
+      - TX_ENABLE=true
+      - RX_ENABLE=true
+      - DEPTH_TX=4
+      - DEPTH_RX=4
+      - CLK_PERIOD=10
+      - TCK_PERIOD=100
+      - TCK_SYNC=true
+
+  #---------------------------------------
+  sim_axis_sync_tck_push:
+  #---------------------------------------
+    << : *sim_axis
+    description     : Simulation of jtag_axis (sync_tck) - words written by RX scans read in order on m_axis
+    parameters      :
+      - TESTS_LIST=push
+      - DATA_WIDTH=8
+      - TX_ENABLE=true
+      - RX_ENABLE=true
+      - DEPTH_TX=4
+      - DEPTH_RX=4
+      - CLK_PERIOD=10
+      - TCK_PERIOD=100
+      - TCK_SYNC=true
+
+  #---------------------------------------
+  sim_axis_sync_tck_tx_full:
+  #---------------------------------------
+    << : *sim_axis
+    description     : Simulation of jtag_axis (sync_tck) - TX FIFO full (s_axis_tready_o low, CONFIG), each TX scan frees a place
+    parameters      :
+      - TESTS_LIST=tx_full
+      - DATA_WIDTH=8
+      - TX_ENABLE=true
+      - RX_ENABLE=true
+      - DEPTH_TX=4
+      - DEPTH_RX=4
+      - CLK_PERIOD=10
+      - TCK_PERIOD=100
+      - TCK_SYNC=true
+
+  #---------------------------------------
+  sim_axis_sync_tck_rx_full:
+  #---------------------------------------
+    << : *sim_axis
+    description     : "Simulation of jtag_axis (sync_tck) - RX FIFO full : word refused (accepted bit 0, CONFIG), written again after the reads"
+    parameters      :
+      - TESTS_LIST=rx_full
+      - DATA_WIDTH=8
+      - TX_ENABLE=true
+      - RX_ENABLE=true
+      - DEPTH_TX=4
+      - DEPTH_RX=4
+      - CLK_PERIOD=10
+      - TCK_PERIOD=100
+      - TCK_SYNC=true
+
+  #---------------------------------------
+  sim_axis_sync_tck_backpressure:
+  #---------------------------------------
+    << : *sim_axis
+    description     : "Simulation of jtag_axis (sync_tck) - m_axis_tready_i low : first word held on m_axis, then random ready"
+    parameters      :
+      - TESTS_LIST=backpressure
+      - DATA_WIDTH=8
+      - TX_ENABLE=true
+      - RX_ENABLE=true
+      - DEPTH_TX=4
+      - DEPTH_RX=4
+      - CLK_PERIOD=10
+      - TCK_PERIOD=100
+      - TCK_SYNC=true
+
+  #---------------------------------------
+  sim_axis_sync_tck_stream:
+  #---------------------------------------
+    << : *sim_axis
+    description     : Simulation of jtag_axis (sync_tck) - both directions at the same time, random gaps and ready, order kept
+    parameters      :
+      - TESTS_LIST=stream
+      - DATA_WIDTH=8
+      - TX_ENABLE=true
+      - RX_ENABLE=true
+      - DEPTH_TX=4
+      - DEPTH_RX=4
+      - CLK_PERIOD=10
+      - TCK_PERIOD=100
+      - TCK_SYNC=true
+
+  #---------------------------------------
+  sim_axis_sync_tck_reset:
+  #---------------------------------------
+    << : *sim_axis
+    description     : Simulation of jtag_axis (sync_tck) - reset pulse empties both FIFOs, words written after it go through
+    parameters      :
+      - TESTS_LIST=reset
+      - DATA_WIDTH=8
+      - TX_ENABLE=true
+      - RX_ENABLE=true
+      - DEPTH_TX=4
+      - DEPTH_RX=4
+      - CLK_PERIOD=10
+      - TCK_PERIOD=100
+      - TCK_SYNC=true
+
+  #---------------------------------------
+  sim_axis_sync_tck_race:
+  #---------------------------------------
+    << : *sim_axis
+    description     : "Simulation of jtag_axis (sync_tck) - a word written (a place freed) by the system after Capture-DR is not taken by Update-DR"
+    parameters      :
+      - TESTS_LIST=race
+      - DATA_WIDTH=8
+      - TX_ENABLE=true
+      - RX_ENABLE=true
+      - DEPTH_TX=4
+      - DEPTH_RX=4
+      - CLK_PERIOD=10
+      - TCK_PERIOD=100
+      - TCK_SYNC=true
+
+  #---------------------------------------
+  sim_axis_sync_tck_tx_burst:
+  #---------------------------------------
+    << : *sim_axis
+    description     : "Simulation of jtag_axis (sync_tck) - TX FIFO filled then drained by back-to-back scans, then words read while s_axis is continuous"
+    parameters      :
+      - TESTS_LIST=tx_burst
+      - DATA_WIDTH=8
+      - TX_ENABLE=true
+      - RX_ENABLE=true
+      - DEPTH_TX=4
+      - DEPTH_RX=4
+      - CLK_PERIOD=10
+      - TCK_PERIOD=100
+      - TCK_SYNC=true
+
+  #---------------------------------------
+  sim_axis_sync_tck_rx_burst:
+  #---------------------------------------
+    << : *sim_axis
+    description     : "Simulation of jtag_axis (sync_tck) - RX FIFO filled by back-to-back scans then read, then words written while m_axis_tready_i is held high"
+    parameters      :
+      - TESTS_LIST=rx_burst
+      - DATA_WIDTH=8
+      - TX_ENABLE=true
+      - RX_ENABLE=true
+      - DEPTH_TX=4
+      - DEPTH_RX=4
+      - CLK_PERIOD=10
+      - TCK_PERIOD=100
+      - TCK_SYNC=true
+
+  #---------------------------------------
+  sim_axis_sync_tck_duplex_burst:
+  #---------------------------------------
+    << : *sim_axis
+    description     : "Simulation of jtag_axis (sync_tck) - both directions at the same time, back-to-back scans, continuous AXI-Stream sides"
+    parameters      :
+      - TESTS_LIST=duplex_burst
+      - DATA_WIDTH=8
+      - TX_ENABLE=true
+      - RX_ENABLE=true
+      - DEPTH_TX=4
+      - DEPTH_RX=4
+      - CLK_PERIOD=10
+      - TCK_PERIOD=100
+      - TCK_SYNC=true
+
+  #---------------------------------------
+  sim_axis_sync_tck_visibility:
+  #---------------------------------------
+    << : *sim_axis
+    description     : "Simulation of jtag_axis (sync_tck) - a system transfer made with TCK stopped is seen by the very next scan (TX word valid, RX place accepted)"
+    parameters      :
+      - TESTS_LIST=visibility
+      - DATA_WIDTH=8
+      - TX_ENABLE=true
+      - RX_ENABLE=true
+      - DEPTH_TX=4
+      - DEPTH_RX=4
+      - CLK_PERIOD=10
+      - TCK_PERIOD=100
+      - TCK_SYNC=true
+
+  #---------------------------------------
+  sim_axis_sync_tck_trst:
+  #---------------------------------------
+    << : *sim_axis
+    description     : "Simulation of jtag_axis (sync_tck) - TRST alone : TAP reset (IDCODE), the words of both FIFOs kept"
+    parameters      :
+      - TESTS_LIST=trst
+      - DATA_WIDTH=8
+      - TX_ENABLE=true
+      - RX_ENABLE=true
+      - DEPTH_TX=4
+      - DEPTH_RX=4
+      - CLK_PERIOD=10
+      - TCK_PERIOD=100
+      - TCK_SYNC=true
+
+  #---------------------------------------
+  sim_axis_sync_tck_trst_scan:
+  #---------------------------------------
+    << : *sim_axis
+    description     : "Simulation of jtag_axis (sync_tck) - TRST in the middle of a scan : no Update-DR, the TX word not removed, the RX word not written"
+    parameters      :
+      - TESTS_LIST=trst_scan
+      - DATA_WIDTH=8
+      - TX_ENABLE=true
+      - RX_ENABLE=true
+      - DEPTH_TX=4
+      - DEPTH_RX=4
+      - CLK_PERIOD=10
+      - TCK_PERIOD=100
+      - TCK_SYNC=true
+
+  #---------------------------------------
+  sim_axis_sync_tck_reset_scan:
+  #---------------------------------------
+    << : *sim_axis
+    description     : "Simulation of jtag_axis (sync_tck) - reset pulse in the middle of a scan : FIFOs emptied, no word delivered, words after it go through"
+    parameters      :
+      - TESTS_LIST=reset_scan
       - DATA_WIDTH=8
       - TX_ENABLE=true
       - RX_ENABLE=true
@@ -955,8 +2109,8 @@ targets:
   #---------------------------------------
   # tb_pad_mux : reference configuration (3 functions on 4 pads, the use
   # of PicoSoC) : sim_pad_mux (build only) and one sim_pad_mux_<test>
-  # target per scenario ; sim_pad_mux_5x2 (5 functions on 2 pads) runs
-  # every scenario. Generated.
+  # target per scenario ; configuration 5x2 (5 functions on 2 pads) : one
+  # sim_pad_mux_5x2_<test> target per scenario. Generated.
   #---------------------------------------
   sim_pad_mux: &sim_pad_mux
     << : *default
@@ -1010,12 +2164,34 @@ targets:
       - NB_PAD=4
 
   #---------------------------------------
-  sim_pad_mux_5x2:
+  # Configuration 5x2 : 5 functions on 2 pads, one target per scenario
+  #---------------------------------------
+  sim_pad_mux_5x2_select:
   #---------------------------------------
     << : *sim_pad_mux
-    description     : Simulation of jtag_pad_mux, 5 functions on 2 pads, every scenario
+    description     : Simulation of jtag_pad_mux (5x2) - pads driven by the selected function, which sees the pad inputs
     parameters      :
-      - TESTS_LIST=select,default,output_enable
+      - TESTS_LIST=select
+      - NB_FUNC=5
+      - NB_PAD=2
+
+  #---------------------------------------
+  sim_pad_mux_5x2_default:
+  #---------------------------------------
+    << : *sim_pad_mux
+    description     : Simulation of jtag_pad_mux (5x2) - unselected functions see PAD_IN_DEFAULT
+    parameters      :
+      - TESTS_LIST=default
+      - NB_FUNC=5
+      - NB_PAD=2
+
+  #---------------------------------------
+  sim_pad_mux_5x2_output_enable:
+  #---------------------------------------
+    << : *sim_pad_mux
+    description     : Simulation of jtag_pad_mux (5x2) - pad output enables from the selected function only
+    parameters      :
+      - TESTS_LIST=output_enable
       - NB_FUNC=5
       - NB_PAD=2
 
