@@ -30,9 +30,15 @@ CAPI=2:
 #                               (CONFIG, TX, RX, fifo_async per direction),
 #                               tb_jtag_axis, sim_openocd_axis, OpenOCD
 #                               procedures tools/openocd/jtag_axis.tcl
+# 2026-12-10  1.3.1    mrosiere One target per scenario in every configuration
+#                               (sim_jtag_ir8_*, sim_axis_tx_only_*,
+#                               sim_axis_rx_only_*, sim_axis_fast_tck_*,
+#                               sim_axis_sync_tck_*, sim_pad_mux_5x2_*),
+#                               tb_jtag_axis : clk and seeds restarted before
+#                               each scenario
 #-----------------------------------------------------------------------------
 
-name        : asylum:debug:jtag:1.3.0
+name        : asylum:debug:jtag:1.3.1
 description : JTAG TAP, test data registers, pad multiplexer, remote_bitbang master, AXI-Stream bridge
 
 #=========================================
