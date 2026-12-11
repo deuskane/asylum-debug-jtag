@@ -738,16 +738,16 @@ Configurations (generics of the targets). Each scenario of each configuration is
 | Target | Toplevel | Description |
 |--------|----------|-------------|
 | `default` | `jtag_tap` | HDL fileset (not a simulation) |
-| `sim_jtag` | `tb_jtag` | Reference configuration: build and elaboration only (`TESTS_LIST` empty), base of the scenario targets |
+| `_sim_jtag` | `tb_jtag` | Reference configuration: build and elaboration only (`TESTS_LIST` empty, no check), base of the scenario targets |
 | `sim_jtag_<name>` | `tb_jtag` | One target per scenario of the reference configuration (13 targets) |
 | `sim_jtag_ir8_<name>` | `tb_jtag` | 8-bit IR, no TRST\*, other TDR widths: one target per scenario (13 targets) |
-| `sim_pad_mux` | `tb_pad_mux` | 3 functions on 4 pads: build and elaboration only |
+| `_sim_pad_mux` | `tb_pad_mux` | 3 functions on 4 pads: build and elaboration only (no check) |
 | `sim_pad_mux_<name>` | `tb_pad_mux` | One target per scenario: `select`, `default`, `output_enable` |
 | `sim_pad_mux_5x2_<name>` | `tb_pad_mux` | 5 functions on 2 pads: one target per scenario (3 targets) |
-| `sim_bitbang` | `tb_bitbang` | Build and elaboration only (`TESTS_LIST` empty) |
+| `_sim_bitbang` | `tb_bitbang` | Build and elaboration only (`TESTS_LIST` empty, no check) |
 | `sim_bitbang_<name>` | `tb_bitbang` | One target per scenario (9 targets) |
 | `sim_openocd` | `tb_bitbang_openocd` | Co-simulation with OpenOCD (`remote_bitbang` over TCP) |
-| `sim_axis` | `tb_jtag_axis` | Reference configuration of `jtag_axis`: build and elaboration only |
+| `_sim_axis` | `tb_jtag_axis` | Reference configuration of `jtag_axis`: build and elaboration only (no check) |
 | `sim_axis_<name>` | `tb_jtag_axis` | One target per scenario of the reference configuration (18 targets) |
 | `sim_axis_<config>_<name>` | `tb_jtag_axis` | The other configurations `tx_only`, `rx_only`, `fast_tck`, `sync_tck`: one target per scenario of their directions (14, 15, 18 and 18 targets) |
 | `sim_openocd_axis` | `tb_axis_openocd` | Co-simulation of `jtag_axis` with OpenOCD and the procedures of `jtag_axis.tcl` |
@@ -758,7 +758,7 @@ Configurations (generics of the targets). Each scenario of each configuration is
 | `syn_bitbang` | `asylum.jtag_bitbang` | Synthesis of `jtag_bitbang` |
 | `lint_ghdl_synth_axis_<config>`, `syn_axis_<config>` | `asylum.jtag_axis` | `ghdl --synth` check and synthesis of `jtag_axis`: `default`, `tx_32b` (TX only, 32-bit words, TX FIFO of 16 words) |
 
-Every `sim_*`, `lint_*` and `syn_*` target is a job of the [GitHub CI](https://github.com/deuskane/asylum-debug-jtag/actions/workflows/ci.yml), run in the [asylum-env](https://github.com/deuskane/asylum-ci) image (GHDL, FuseSoC, UVVM, Yosys). The `sim`, `lint` and `syn` badges count the passed and failed targets of the last run on `main`.
+Every `sim_*`, `lint_*` and `syn_*` target is a job of the [GitHub CI](https://github.com/deuskane/asylum-debug-jtag/actions/workflows/ci.yml), run in the [asylum-env](https://github.com/deuskane/asylum-ci) image (GHDL, FuseSoC, UVVM, Yosys). The `sim`, `lint` and `syn` badges count the passed and failed targets of the last run on `main`. Build-only targets start with `_`: they are not in the CI nor in `make nonreg_sim`, run them with `make _sim_<name>`.
 
 ### Mutants
 
@@ -839,8 +839,8 @@ make nonreg_syn                  # every syn_* target (Yosys, figures of Resourc
 To run a list of scenarios, build the testbench once, then run the list without recompiling (same `--build-root` and `--no-export` as the Makefile; any generic of the target can be overridden after the VLNV):
 
 ```bash
-make sim_jtag                    # build and elaboration (TESTS_LIST empty)
-fusesoc --cores-root . run --build-root build --no-export --run --target sim_jtag asylum:debug:jtag:1.3.1 --TESTS_LIST=idcode,pause,idcode
+make _sim_jtag                   # build and elaboration (TESTS_LIST empty)
+fusesoc --cores-root . run --build-root build --no-export --run --target _sim_jtag asylum:debug:jtag:1.3.1 --TESTS_LIST=idcode,pause,idcode
 ```
 
 To add a scenario: a package `tb_jtag_<name>_pkg` with a procedure `run` (in the `sim_jtag` fileset), its name in `C_TESTS` and its case in `run_test` of [tb_jtag_tests_pkg](sim/jtag/tb_jtag_tests_pkg.vhd), a `sim_jtag_<name>` and a `sim_jtag_ir8_<name>` target in [jtag.core](jtag.core), then `make mk/targets.txt` and `make ci_generate`.
