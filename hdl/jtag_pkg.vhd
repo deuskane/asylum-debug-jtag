@@ -22,6 +22,7 @@
 -- 2026-11-22  1.1      mrosiere jtag_bitbang
 -- 2026-11-26  1.2      mrosiere jtag_axis (constants, component)
 -- 2026-12-17  1.3      mrosiere Add type for array
+-- 2026-12-17  1.4      mrosiere jtag_chain_ini, jtag_chain_tgt
 -------------------------------------------------------------------------------
 
 library ieee;
@@ -49,6 +50,16 @@ package jtag_pkg is
   end record jtag_tgt_t;
 
   type     jtag_tgts_t                  is array (natural range <>) of jtag_tgt_t;
+
+  -- JTAG pins of every stage of a chain : TCK, TRST* and TMS of jtag_ini, TDI
+  -- from the TDO of the previous stage. The lowest stage is the begin of the
+  -- chain (jtag_ini), its TDO (jtag_tgt_chain) is driven with jtag_ini.tdi
+  function jtag_chain_ini (jtag_ini       : jtag_ini_t;
+                           jtag_tgt_chain : jtag_tgts_t) return jtag_inis_t;
+
+  -- JTAG pins of the end of a chain : TDO of the highest stage, its enable is
+  -- the OR of the enables of the stages
+  function jtag_chain_tgt (jtag_tgt_chain : jtag_tgts_t) return jtag_tgt_t;
 
   -- Pads of the functions of jtag_pad_mux : one element per function, one
   -- bit per pad
@@ -212,3 +223,32 @@ end component jtag_tdr_out;
 -- [COMPONENT_INSERT][END]
 
 end package jtag_pkg;
+
+package body jtag_pkg is
+
+  function jtag_chain_ini (jtag_ini       : jtag_ini_t;
+                           jtag_tgt_chain : jtag_tgts_t) return jtag_inis_t is
+    variable jtag_ini_chain : jtag_inis_t(jtag_tgt_chain'range);
+  begin
+    for i in jtag_tgt_chain'range loop
+      jtag_ini_chain(i) := jtag_ini;
+      if i > jtag_tgt_chain'low
+      then
+        jtag_ini_chain(i).tdi := jtag_tgt_chain(i-1).tdo;
+      end if;
+    end loop;
+    return jtag_ini_chain;
+  end function jtag_chain_ini;
+
+  function jtag_chain_tgt (jtag_tgt_chain : jtag_tgts_t) return jtag_tgt_t is
+    variable jtag_tgt : jtag_tgt_t;
+  begin
+    jtag_tgt.tdo    := jtag_tgt_chain(jtag_tgt_chain'high).tdo;
+    jtag_tgt.tdo_en := '0';
+    for i in jtag_tgt_chain'range loop
+      jtag_tgt.tdo_en := jtag_tgt.tdo_en or jtag_tgt_chain(i).tdo_en;
+    end loop;
+    return jtag_tgt;
+  end function jtag_chain_tgt;
+
+end package body jtag_pkg;

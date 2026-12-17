@@ -405,7 +405,7 @@ jtag_axis_pop    axis.tap 16           ;# up to 16 words of s_axis, returns them
 
 ## Hardware Interfaces
 
-Types of [hdl/jtag_pkg.vhd](hdl/jtag_pkg.vhd): `jtag_ini_t` (JTAG pins from the debugger: `tck`, `trst_n`, `tms`, `tdi`), `jtag_tgt_t` (to the debugger: `tdo`, `tdo_en`), `pad_array_t` (array of `std_logic_vector`: one element per function, one bit per pad).
+Types of [hdl/jtag_pkg.vhd](hdl/jtag_pkg.vhd): `jtag_ini_t` (JTAG pins from the debugger: `tck`, `trst_n`, `tms`, `tdi`), `jtag_tgt_t` (to the debugger: `tdo`, `tdo_en`), `pad_array_t` (array of `std_logic_vector`: one element per function, one bit per pad), `jtag_inis_t` / `jtag_tgts_t` (arrays of `jtag_ini_t` / `jtag_tgt_t`, one element per stage of a chain). `jtag_chain_ini(jtag_ini, jtag_tgt_chain)` returns the JTAG pins of every stage of a chain: `tck`, `trst_n` and `tms` of `jtag_ini`, `tdi` from the `tdo` of the previous stage (the lowest stage is the begin of the chain: drive its `tdo` with `jtag_ini.tdi`). `jtag_chain_tgt(jtag_tgt_chain)` returns the pins of the end of the chain: `tdo` of the highest stage, `tdo_en` is the OR of the enables of the stages.
 
 ### jtag_tap
 
@@ -840,7 +840,7 @@ To run a list of scenarios, build the testbench once, then run the list without 
 
 ```bash
 make _sim_jtag                   # build and elaboration (TESTS_LIST empty)
-fusesoc --cores-root . run --build-root build --no-export --run --target _sim_jtag asylum:debug:jtag:1.3.1 --TESTS_LIST=idcode,pause,idcode
+fusesoc --cores-root . run --build-root build --no-export --run --target _sim_jtag asylum:debug:jtag:1.4.0 --TESTS_LIST=idcode,pause,idcode
 ```
 
 To add a scenario: a package `tb_jtag_<name>_pkg` with a procedure `run` (in the `sim_jtag` fileset), its name in `C_TESTS` and its case in `run_test` of [tb_jtag_tests_pkg](sim/jtag/tb_jtag_tests_pkg.vhd), a `sim_jtag_<name>` and a `sim_jtag_ir8_<name>` target in [jtag.core](jtag.core), then `make mk/targets.txt` and `make ci_generate`.
@@ -869,7 +869,7 @@ The RTL depends only on the FIFO (`jtag_axis`); `jtag_bitbang` has no UART insid
 ```
 jtag.core               FuseSoC core asylum:debug:jtag
 hdl/                    RTL (library asylum)
-  jtag_pkg.vhd          JTAG pin records, pad_array_t, components
+  jtag_pkg.vhd          JTAG pin records and arrays, jtag_chain_ini, jtag_chain_tgt, pad_array_t, components
   jtag_tap.vhd          TAP controller, IR, IDCODE, BYPASS, TDO
   jtag_tdr_in.vhd       test data register, parallel input
   jtag_tdr_out.vhd      test data register, parallel output
