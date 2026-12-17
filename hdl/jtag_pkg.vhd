@@ -21,6 +21,7 @@
 -- 2026-11-22  1.0      mrosiere Created (JTAG pins from WardRV_pkg)
 -- 2026-11-22  1.1      mrosiere jtag_bitbang
 -- 2026-11-26  1.2      mrosiere jtag_axis (constants, component)
+-- 2026-12-17  1.3      mrosiere Add type for array
 -------------------------------------------------------------------------------
 
 library ieee;
@@ -36,12 +37,18 @@ package jtag_pkg is
     tdi          : std_logic;
   end record jtag_ini_t;
 
+  type     jtag_inis_t                  is array (natural range <>) of jtag_ini_t;
+
+  constant JTAG_INI_NULL : jtag_ini_t := (tck => '0', tms => '1', tdi => '1', trst_n => '1'); -- No TAP to drive
+
   -- JTAG pins, target to debugger : TDO and its output enable (tri-state at
   -- the pad)
   type jtag_tgt_t is record
     tdo          : std_logic;
     tdo_en       : std_logic;
   end record jtag_tgt_t;
+
+  type     jtag_tgts_t                  is array (natural range <>) of jtag_tgt_t;
 
   -- Pads of the functions of jtag_pad_mux : one element per function, one
   -- bit per pad
